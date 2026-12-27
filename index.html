@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiago Bellini Ribeiro</title>
+<meta name="description" content="Software engineer in Eindhoven working with Python, GraphQL and Rust. Find my open source work and conference talks here.">
+<meta name="author" content="Thiago Bellini Ribeiro">
+<meta name="theme-color" content="#1a1a19">
+<link rel="canonical" href="https://bellini.dev/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thiago Bellini Ribeiro">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://bellini.dev/">
+<meta property="og:title" content="Thiago Bellini Ribeiro">
+<meta property="og:description" content="Software engineer in Eindhoven working with Python, GraphQL and Rust. Find my open source work and conference talks here.">
+<meta property="og:image" content="https://bellini.dev/profile.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="Thiago Bellini Ribeiro in a yellow jacket">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "url": "https://bellini.dev/",
+  "mainEntity": {
+    "@type": "Person",
+    "name": "Thiago Bellini Ribeiro",
+    "alternateName": [
+      "Thiago Bellini",
+      "bellini666"
+    ],
+    "url": "https://bellini.dev/",
+    "image": "https://bellini.dev/profile.jpg",
+    "jobTitle": "Software Engineer",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Sendcloud",
+      "url": "https://www.sendcloud.com/"
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Eindhoven",
+      "addressCountry": "NL"
+    },
+    "sameAs": [
+      "https://github.com/bellini666",
+      "https://www.linkedin.com/in/thiagobellini/"
+    ]
+  }
+}
+</script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<main class="home">
+  <div>
+    <h1>Thiago Bellini Ribeiro</h1>
+    <p>Python&nbsp;🐍, strawberries&nbsp;🍓 and a bit of Rust&nbsp;🦀</p>
+
+    <ul class="contact">
+      <li><a href="https://github.com/bellini666">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/thiagobellini/">LinkedIn</a></li>
+      <li><a href="https://t.me/bellini666">Telegram</a></li>
+      <li><a href="mailto:thiago@bellini.dev">Email</a></li>
+    </ul>
+
+    <ul class="pages">
+      <li><a href="oss.html">OSS Work</a></li>
+      <li><a href="talks.html">Talks</a></li>
+    </ul>
+
+    <p class="place">Eindhoven 🇳🇱, from Brazil 🇧🇷</p>
+  </div>
+
+  <div class="photo">
+    <img src="profile.jpg" srcset="profile-800.webp 800w, profile-1200.webp 1200w" sizes="(max-width: 47.5em) min(90vw, 28rem), min(38vw, 32rem)" width="1200" height="1200" fetchpriority="high" alt="Thiago Bellini Ribeiro in a yellow jacket">
+    <button type="button" aria-label="Make it rain strawberries" hidden></button>
+  </div>
+</main>
+
+<script src="field.js"></script>
+<script>
+  const canvas = document.getElementById("rain");
+  const ctx = canvas.getContext("2d");
+  const photo = document.querySelector(".photo button");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const COLUMN = 24;
+  const PILE_MS = 2000;
+  let width, height, heights, drops, frame = 0, last, drainTimer;
+
+  function reset() {
+    clearTimeout(drainTimer);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    drops = [];
+
+    width = document.documentElement.clientWidth;
+    height = innerHeight;
+    heights = new Array(Math.ceil(width / COLUMN)).fill(0);
+
+    const ratio = devicePixelRatio;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.scale(ratio, ratio);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    photo.hidden = reducedMotion.matches;
+  }
+
+  function tick(now) {
+    const dt = Math.min((now - last) / 1000, 0.04);
+    last = now;
+    ctx.clearRect(0, 0, width, height);
+
+    for (const drop of drops) {
+      if (!drop.landed) {
+        drop.speed += 1400 * dt;
+        drop.y += drop.speed * dt;
+        drop.angle += drop.spin * dt;
+
+        const column = Math.min(Math.floor(drop.x / COLUMN), heights.length - 1);
+        const floor = height - heights[column] - drop.size * 0.45;
+        if (!drop.leaving && drop.y >= floor) {
+          drop.y = floor;
+          drop.landed = true;
+          for (const near of [column - 1, column, column + 1]) {
+            if (near in heights) heights[near] += drop.size * (near === column ? 0.5 : 0.2);
+          }
+        }
+      }
+
+      ctx.save();
+      ctx.translate(drop.x, drop.y);
+      ctx.rotate(drop.angle);
+      ctx.font = `${drop.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(drop.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    drops = drops.filter((drop) => drop.y < height + 60);
+    frame = drops.some((drop) => !drop.landed) ? requestAnimationFrame(tick) : 0;
+    if (!frame && drops.length) drainTimer = setTimeout(drain, PILE_MS);
+  }
+
+  function run() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function drain() {
+    heights.fill(0);
+    for (const drop of drops) {
+      drop.landed = false;
+      drop.leaving = true;
+      drop.speed = 0;
+    }
+    run();
+  }
+
+  photo.addEventListener("click", () => {
+    clearTimeout(drainTimer);
+    if (drops.filter((drop) => !drop.leaving).length > width / 8) drain();
+
+    for (let i = 0; i < Math.min(40, width / 20); i++) {
+      drops.push({
+        emoji: Math.random() < 0.7 ? "🍓" : "🐍",
+        x: Math.random() * width,
+        y: -40 - Math.random() * height * 0.8,
+        size: 26 + Math.random() * 18,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 6,
+        speed: 0,
+        landed: false,
+        leaving: false,
+      });
+    }
+
+    run();
+  });
+
+  // Mobile browsers fire resize when the address bar hides, which must not clear the pile.
+  addEventListener("resize", () => {
+    if (document.documentElement.clientWidth !== width) reset();
+  });
+  reducedMotion.addEventListener("change", reset);
+
+  function watchDensity() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+      "change",
+      () => {
+        reset();
+        watchDensity();
+      },
+      { once: true },
+    );
+  }
+
+  watchDensity();
+  reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+name: bellini-dev
+domains:
+  - domain: bellini.dev
+    type: PRIMARY
+    zone: bellini.dev
+  - domain: www.bellini.dev
+    type: ALIAS
+    zone: bellini.dev
+static_sites:
+  - name: www
+    environment_slug: html
+    source_dir: /
+    error_document: 404.html
+    github:
+      repo: bellini666/www
+      branch: main
+      deploy_on_push: true
